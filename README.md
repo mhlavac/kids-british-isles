@@ -73,4 +73,4 @@ See [CLAUDE.md](./CLAUDE.md) for detailed development documentation and architec
 
 ## 📄 License
 
-ISC
+MIT - See [LICENSE](./LICENSE) for details. Feel free to use this project in any way you'd like!
