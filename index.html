@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>British Isles Geography Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+
+        .game-selector {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .game-mode-btn {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .game-mode-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .game-mode-btn.active {
+            background: #764ba2;
+            box-shadow: 0 4px 12px rgba(118, 75, 162, 0.4);
+        }
+
+        .game-area {
+            display: none;
+        }
+
+        .game-area.active {
+            display: block;
+        }
+
+        .game-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .map-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 600px;
+        }
+
+        #map-svg, #map-svg-mode2 {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #map-svg svg, #map-svg-mode2 svg {
+            width: auto !important;
+            height: 100% !important;
+            max-height: 600px;
+            cursor: pointer;
+        }
+
+        #map-svg path, #map-svg-mode2 path {
+            transition: all 0.3s;
+            fill: #b0b0b0 !important;
+            stroke: #727271;
+            stroke-width: 2;
+        }
+
+        #map-svg path:hover, #map-svg-mode2 path:hover {
+            opacity: 0.7;
+            cursor: pointer;
+        }
+
+        #map-svg path.completed, #map-svg-mode2 path.completed {
+            fill: #28a745 !important;
+            stroke: #1e7e34 !important;
+        }
+
+        #map-svg path.error, #map-svg-mode2 path.error {
+            animation: shake 0.5s;
+        }
+
+        #map-svg path.highlight, #map-svg-mode2 path.highlight {
+            animation: pulse 1s;
+            fill: #ffc107 !important;
+        }
+
+        #map-svg path.highlight-temp, #map-svg-mode2 path.highlight-temp {
+            fill: #ffc107 !important;
+            opacity: 0.8;
+        }
+
+        #map-svg path.selected, #map-svg-mode2 path.selected {
+            fill: #4A90E2 !important;
+            stroke: #2E5C8A !important;
+        }
+
+        /* City marker styles */
+        .city-marker {
+            transition: all 0.3s;
+        }
+
+        .city-marker:hover {
+            r: 15;
+            fill: #FF4757;
+        }
+
+        .city-marker.completed {
+            fill: #28a745 !important;
+            stroke: #1e7e34 !important;
+        }
+
+        .city-marker.error {
+            animation: shake 0.5s;
+        }
+
+        .city-marker.highlight {
+            animation: pulse 1s;
+            fill: #ffc107 !important;
+        }
+
+        .city-marker.highlight-temp {
+            fill: #ffc107 !important;
+            opacity: 0.8;
+        }
+
+        .city-marker.selected {
+            fill: #4A90E2 !important;
+            stroke: #2E5C8A !important;
+        }
+
+        .city-label {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .question {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #333;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .input-area {
+            margin-bottom: 20px;
+        }
+
+        #answer-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        #answer-input.error {
+            border-color: #dc3545;
+            animation: shake 0.5s;
+        }
+
+        #submit-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        #submit-btn:hover {
+            background: #218838;
+        }
+
+        #submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .feedback {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .feedback.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .feedback.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .feedback.hint {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .stats {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .stat-label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            color: #333;
+        }
+
+        .progress-bar {
+            background: #e9ecef;
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #28a745, #20c997);
+            height: 100%;
+            transition: width 0.3s;
+        }
+
+        #restart-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        #restart-btn:hover {
+            background: #5a6268;
+        }
+
+        .final-score {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            background: white;
+            border-radius: 15px;
+        }
+
+        .final-score.show {
+            display: block;
+        }
+
+        .final-score h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .score-circle {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 30px auto;
+            font-size: 3em;
+            font-weight: 700;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .score-details {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 968px) {
+            .game-content {
+                grid-template-columns: 1fr;
+            }
+
+            .map-container {
+                height: 500px;
+            }
+
+            #map-svg svg, #map-svg-mode2 svg {
+                max-height: 500px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗺️ British Isles Geography Game</h1>
+
+        <div class="game-selector">
+            <button class="game-mode-btn" data-mode="mode1">Mode 1: Click the Map</button>
+            <button class="game-mode-btn" data-mode="mode2">Mode 2: Type the Name</button>
+        </div>
+
+        <div id="mode1" class="game-area">
+            <div class="game-content">
+                <div class="map-container">
+                    <div id="map-svg"></div>
+                </div>
+                <div class="control-panel">
+                    <div class="question" id="question-mode1">
+                        Click a game mode to start!
+                    </div>
+                    <div class="feedback" id="feedback-mode1"></div>
+                    <div class="stats">
+                        <div class="stat-row">
+                            <span class="stat-label">Progress:</span>
+                            <span class="stat-value"><span id="current-mode1">0</span> / <span id="total-mode1">0</span></span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-mode1" style="width: 0%"></div>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">Correct:</span>
+                            <span class="stat-value" id="correct-mode1">0</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">Incorrect:</span>
+                            <span class="stat-value" id="incorrect-mode1">0</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">Attempts:</span>
+                            <span class="stat-value"><span id="attempts-mode1">0</span> / 3</span>
+                        </div>
+                    </div>
+                    <button id="restart-btn-mode1">Restart Game</button>
+                </div>
+            </div>
+            <div class="final-score" id="final-score-mode1">
+                <h2>🎉 Game Complete!</h2>
+                <div class="score-circle">
+                    <div id="final-percentage-mode1">0%</div>
+                </div>
+                <div class="score-details">
+                    Correct: <span id="final-correct-mode1">0</span> / <span id="final-total-mode1">0</span>
+                </div>
+                <button class="game-mode-btn" onclick="restartGame('mode1')">Play Again</button>
+            </div>
+        </div>
+
+        <div id="mode2" class="game-area">
+            <div class="game-content">
+                <div class="map-container">
+                    <div id="map-svg-mode2"></div>
+                </div>
+                <div class="control-panel">
+                    <div class="question" id="question-mode2">
+                        Click on any location on the map!
+                    </div>
+                    <div class="input-area">
+                        <input type="text" id="answer-input" placeholder="Type the name here..." autocomplete="off">
+                        <button id="submit-btn">Submit Answer</button>
+                    </div>
+                    <div class="feedback" id="feedback-mode2"></div>
+                    <div class="stats">
+                        <div class="stat-row">
+                            <span class="stat-label">Progress:</span>
+                            <span class="stat-value"><span id="current-mode2">0</span> / <span id="total-mode2">0</span></span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-mode2" style="width: 0%"></div>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">Correct:</span>
+                            <span class="stat-value" id="correct-mode2">0</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">Incorrect:</span>
+                            <span class="stat-value" id="incorrect-mode2">0</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">Attempts:</span>
+                            <span class="stat-value"><span id="attempts-mode2">0</span> / 3</span>
+                        </div>
+                    </div>
+                    <button id="restart-btn-mode2">Restart Game</button>
+                </div>
+            </div>
+            <div class="final-score" id="final-score-mode2">
+                <h2>🎉 Game Complete!</h2>
+                <div class="score-circle">
+                    <div id="final-percentage-mode2">0%</div>
+                </div>
+                <div class="score-details">
+                    Correct: <span id="final-correct-mode2">0</span> / <span id="final-total-mode2">0</span>
+                </div>
+                <button class="game-mode-btn" onclick="restartGame('mode2')">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Location data with approximate coordinates for city markers
+        const locations = [
+            { id: 'England', name: 'England', type: 'country', svgId: 'path2408' },
+            { id: 'Scotland', name: 'Scotland', type: 'country', svgId: 'path26828' },
+            { id: 'Wales', name: 'Wales', type: 'country', svgId: 'path26826' },
+            { id: 'NorthernIreland', name: 'Northern Ireland', type: 'country', svgId: 'path2494' },
+            { id: 'Ireland', name: 'Republic of Ireland', type: 'country', svgId: 'path4750' },
+            { id: 'London', name: 'London', type: 'city', svgId: 'England', x: 480, y: 580 },
+            { id: 'Edinburgh', name: 'Edinburgh', type: 'city', svgId: 'Scotland', x: 380, y: 200 },
+            { id: 'Cardiff', name: 'Cardiff', type: 'city', svgId: 'Wales', x: 330, y: 520 },
+            { id: 'Belfast', name: 'Belfast', type: 'city', svgId: 'NorthernIreland', x: 200, y: 380 },
+            { id: 'Dublin', name: 'Dublin', type: 'city', svgId: 'Ireland', x: 150, y: 450 }
+        ];
+
+        let currentMode = null;
+        let gameState = {
+            mode1: {
+                remaining: [],
+                completed: [],
+                current: null,
+                attempts: 0,
+                correctCount: 0,
+                incorrectCount: 0
+            },
+            mode2: {
+                remaining: [],
+                completed: [],
+                current: null,
+                attempts: 0,
+                correctCount: 0,
+                incorrectCount: 0
+            }
+        };
+
+        // Add city markers to SVG
+        function addCityMarkers(svg) {
+            const cities = locations.filter(loc => loc.type === 'city');
+
+            cities.forEach(city => {
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', city.x);
+                circle.setAttribute('cy', city.y);
+                circle.setAttribute('r', '12');
+                circle.setAttribute('id', city.id);
+                circle.setAttribute('class', 'city-marker');
+                circle.setAttribute('fill', '#FF6B6B');
+                circle.setAttribute('stroke', '#fff');
+                circle.setAttribute('stroke-width', '2');
+                circle.style.cursor = 'pointer';
+
+                svg.appendChild(circle);
+            });
+        }
+
+        // Load SVG into both containers
+        async function loadSVG() {
+            try {
+                const response = await fetch('./British_Islands.svg');
+                const svgText = await response.text();
+
+                // Create parser to handle SVG
+                const parser = new DOMParser();
+                const svgDoc = parser.parseFromString(svgText, 'image/svg+xml');
+                const svg1 = svgDoc.querySelector('svg').cloneNode(true);
+                const svg2 = svgDoc.querySelector('svg').cloneNode(true);
+
+                // Set viewBox and sizing for better display
+                svg1.setAttribute('viewBox', '0 0 607.8526 741.78455');
+                svg1.setAttribute('width', '100%');
+                svg1.setAttribute('height', 'auto');
+                svg2.setAttribute('viewBox', '0 0 607.8526 741.78455');
+                svg2.setAttribute('width', '100%');
+                svg2.setAttribute('height', 'auto');
+
+                document.getElementById('map-svg').innerHTML = '';
+                document.getElementById('map-svg-mode2').innerHTML = '';
+                document.getElementById('map-svg').appendChild(svg1);
+                document.getElementById('map-svg-mode2').appendChild(svg2);
+
+                // Add city markers (circles) to both SVGs
+                addCityMarkers(svg1);
+                addCityMarkers(svg2);
+
+                // Set up click handlers for mode 1
+                setupMode1Handlers();
+                // Set up click handlers for mode 2
+                setupMode2Handlers();
+            } catch (error) {
+                console.error('Error loading SVG:', error);
+                document.getElementById('map-svg').innerHTML = '<p style="color: red;">Error loading map. Please check that British_Islands.svg is in the same folder.</p>';
+                document.getElementById('map-svg-mode2').innerHTML = '<p style="color: red;">Error loading map. Please check that British_Islands.svg is in the same folder.</p>';
+            }
+        }
+
+        function setupMode1Handlers() {
+            const svg = document.querySelector('#map-svg svg');
+            if (!svg) return;
+
+            locations.forEach(loc => {
+                if (loc.type === 'country') {
+                    const path = svg.querySelector(`#${loc.svgId}`);
+                    if (path) {
+                        path.style.cursor = 'pointer';
+                        path.addEventListener('click', () => handleMode1Click(loc.id));
+                    }
+                } else if (loc.type === 'city') {
+                    const circle = svg.querySelector(`#${loc.id}`);
+                    if (circle) {
+                        circle.addEventListener('click', () => handleMode1Click(loc.id));
+                    }
+                }
+            });
+        }
+
+        function setupMode2Handlers() {
+            const svg = document.querySelector('#map-svg-mode2 svg');
+            if (!svg) return;
+
+            locations.forEach(loc => {
+                if (loc.type === 'country') {
+                    const path = svg.querySelector(`#${loc.svgId}`);
+                    if (path) {
+                        path.style.cursor = 'pointer';
+                        path.addEventListener('click', () => handleMode2Click(loc.id));
+                    }
+                } else if (loc.type === 'city') {
+                    const circle = svg.querySelector(`#${loc.id}`);
+                    if (circle) {
+                        circle.addEventListener('click', () => handleMode2Click(loc.id));
+                    }
+                }
+            });
+        }
+
+        function handleMode1Click(clickedId) {
+            if (!currentMode || currentMode !== 'mode1') return;
+
+            const state = gameState.mode1;
+            if (!state.current) return;
+
+            const currentLocation = locations.find(l => l.id === state.current);
+
+            // Check if clicked location is correct (both are location IDs like 'England', 'London')
+            let isCorrect = clickedId === state.current;
+
+            if (isCorrect) {
+                // Pass the actual SVG element ID for marking green
+                // For countries: use svgId (path2408), for cities: use id (London)
+                const elementId = currentLocation.type === 'country' ? currentLocation.svgId : currentLocation.id;
+                handleCorrectAnswer('mode1', elementId);
+            } else {
+                // For error animation, find the clicked element's SVG ID
+                const clickedLocation = locations.find(l => l.id === clickedId);
+                if (clickedLocation) {
+                    const clickedElementId = clickedLocation.type === 'country' ? clickedLocation.svgId : clickedLocation.id;
+                    handleIncorrectAnswer('mode1', clickedElementId);
+                } else {
+                    handleIncorrectAnswer('mode1', clickedId);
+                }
+            }
+        }
+
+        function handleMode2Click(clickedId) {
+            if (!currentMode || currentMode !== 'mode2') return;
+
+            const state = gameState.mode2;
+            if (state.current) return; // Already answering a question
+
+            const location = locations.find(l => l.id === clickedId || l.svgId === clickedId);
+            if (!location) return;
+
+            // Check if already completed
+            if (state.completed.includes(location.id)) {
+                return;
+            }
+
+            state.current = location.id;
+            state.attempts = 0;
+            updateQuestion('mode2', `What is the name of this location?`);
+
+            // Highlight the selected element in blue
+            const elementId = location.type === 'country' ? location.svgId : location.id;
+            highlightLocation('mode2', elementId, 'selected');
+            document.getElementById('answer-input').focus();
+        }
+
+        function handleMode2Submit() {
+            if (!currentMode || currentMode !== 'mode2') return;
+
+            const state = gameState.mode2;
+            if (!state.current) return;
+
+            const input = document.getElementById('answer-input');
+            const answer = input.value.trim();
+            const currentLocation = locations.find(l => l.id === state.current);
+
+            if (!answer) return;
+
+            const isCorrect = answer.toLowerCase() === currentLocation.name.toLowerCase();
+
+            if (isCorrect) {
+                input.value = '';
+                const elementId = currentLocation.type === 'country' ? currentLocation.svgId : currentLocation.id;
+                handleCorrectAnswer('mode2', elementId);
+            } else {
+                input.classList.add('error');
+                setTimeout(() => input.classList.remove('error'), 500);
+                handleIncorrectAnswer('mode2', null);
+            }
+        }
+
+        function handleCorrectAnswer(mode, pathId) {
+            const state = gameState[mode];
+            state.correctCount++;
+            state.completed.push(state.current);
+            state.remaining = state.remaining.filter(id => id !== state.current);
+
+            // Mark as completed
+            markCompleted(mode, pathId);
+            showFeedback(mode, 'Correct! 🎉', 'success');
+
+            updateStats(mode);
+
+            if (state.remaining.length === 0) {
+                endGame(mode);
+            } else {
+                nextQuestion(mode);
+            }
+        }
+
+        function handleIncorrectAnswer(mode, clickedId) {
+            const state = gameState[mode];
+            state.attempts++;
+            state.incorrectCount++;
+
+            if (clickedId) {
+                const path = document.querySelector(`#map-svg${mode === 'mode2' ? '-mode2' : ''} svg #${clickedId}`);
+                if (path) {
+                    path.classList.add('error');
+                    setTimeout(() => path.classList.remove('error'), 500);
+                }
+            }
+
+            updateStats(mode);
+
+            if (state.attempts >= 3) {
+                const currentLocation = locations.find(l => l.id === state.current);
+                const correctElementId = currentLocation.type === 'country' ? currentLocation.svgId : currentLocation.id;
+
+                showFeedback(mode, `The correct answer is ${currentLocation.name}. Click it to continue!`, 'hint');
+                highlightLocation(mode, correctElementId, 'highlight');
+
+                // Wait for user to click the correct location
+                if (mode === 'mode1') {
+                    // Already set up to handle click
+                } else {
+                    document.getElementById('answer-input').value = '';
+                    document.getElementById('answer-input').placeholder = `Type "${currentLocation.name}"`;
+                }
+            } else {
+                showFeedback(mode, `Incorrect! ${3 - state.attempts} attempts remaining.`, 'error');
+            }
+        }
+
+        function markCompleted(mode, elementId) {
+            const svg = document.querySelector(`#map-svg${mode === 'mode2' ? '-mode2' : ''} svg`);
+            const element = svg.querySelector(`#${elementId}`);
+            if (element) {
+                element.classList.add('completed');
+            }
+        }
+
+        function highlightLocation(mode, elementId, className) {
+            const svg = document.querySelector(`#map-svg${mode === 'mode2' ? '-mode2' : ''} svg`);
+            const element = svg.querySelector(`#${elementId}`);
+            if (element) {
+                element.classList.add(className);
+                if (className === 'highlight') {
+                    setTimeout(() => element.classList.remove(className), 2000);
+                }
+            }
+        }
+
+        function showFeedback(mode, message, type) {
+            const feedback = document.getElementById(`feedback-${mode}`);
+            feedback.textContent = message;
+            feedback.className = `feedback show ${type}`;
+        }
+
+        function updateQuestion(mode, question) {
+            document.getElementById(`question-${mode}`).textContent = question;
+        }
+
+        function updateStats(mode) {
+            const state = gameState[mode];
+            const total = locations.length;
+            const completed = state.completed.length;
+            const progress = (completed / total) * 100;
+
+            document.getElementById(`current-${mode}`).textContent = completed;
+            document.getElementById(`total-${mode}`).textContent = total;
+            document.getElementById(`progress-${mode}`).style.width = `${progress}%`;
+            document.getElementById(`correct-${mode}`).textContent = state.correctCount;
+            document.getElementById(`incorrect-${mode}`).textContent = state.incorrectCount;
+            document.getElementById(`attempts-${mode}`).textContent = state.attempts;
+        }
+
+        function nextQuestion(mode) {
+            const state = gameState[mode];
+            state.attempts = 0;
+
+            if (state.remaining.length === 0) {
+                endGame(mode);
+                return;
+            }
+
+            // Pick random from remaining
+            const randomIndex = Math.floor(Math.random() * state.remaining.length);
+            state.current = state.remaining[randomIndex];
+
+            const currentLocation = locations.find(l => l.id === state.current);
+
+            if (mode === 'mode1') {
+                updateQuestion(mode, `Click on: ${currentLocation.name}`);
+            } else {
+                state.current = null; // Reset for mode 2
+                updateQuestion(mode, 'Click on any location on the map!');
+                document.getElementById('answer-input').value = '';
+                document.getElementById('answer-input').placeholder = 'Type the name here...';
+
+                // Clear selected highlight from previous question
+                const svg = document.querySelector('#map-svg-mode2 svg');
+                if (svg) {
+                    svg.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
+                }
+            }
+
+            showFeedback(mode, '', '');
+        }
+
+        function endGame(mode) {
+            const state = gameState[mode];
+            const total = state.correctCount + state.incorrectCount;
+            const percentage = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
+
+            document.querySelector(`#${mode} .game-content`).style.display = 'none';
+            const finalScore = document.getElementById(`final-score-${mode}`);
+            finalScore.classList.add('show');
+
+            document.getElementById(`final-percentage-${mode}`).textContent = `${percentage}%`;
+            document.getElementById(`final-correct-${mode}`).textContent = state.correctCount;
+            document.getElementById(`final-total-${mode}`).textContent = total;
+        }
+
+        function startGame(mode) {
+            currentMode = mode;
+            const state = gameState[mode];
+
+            // Reset state
+            state.remaining = locations.map(l => l.id);
+            state.completed = [];
+            state.current = null;
+            state.attempts = 0;
+            state.correctCount = 0;
+            state.incorrectCount = 0;
+
+            // Reset UI
+            document.querySelector(`#${mode} .game-content`).style.display = 'grid';
+            document.getElementById(`final-score-${mode}`).classList.remove('show');
+
+            // Clear completed styling
+            const svg = document.querySelector(`#map-svg${mode === 'mode2' ? '-mode2' : ''} svg`);
+            if (svg) {
+                svg.querySelectorAll('path, circle').forEach(element => {
+                    element.classList.remove('completed', 'highlight', 'error', 'highlight-temp', 'selected');
+                });
+            }
+
+            updateStats(mode);
+            nextQuestion(mode);
+        }
+
+        function restartGame(mode) {
+            startGame(mode);
+        }
+
+        // Game mode selector
+        document.querySelectorAll('.game-mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.mode;
+
+                // Update active button
+                document.querySelectorAll('.game-mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                // Show selected game area
+                document.querySelectorAll('.game-area').forEach(area => area.classList.remove('active'));
+                document.getElementById(mode).classList.add('active');
+
+                // Start game
+                startGame(mode);
+            });
+        });
+
+        // Restart buttons
+        document.getElementById('restart-btn-mode1').addEventListener('click', () => restartGame('mode1'));
+        document.getElementById('restart-btn-mode2').addEventListener('click', () => restartGame('mode2'));
+
+        // Mode 2 submit
+        document.getElementById('submit-btn').addEventListener('click', handleMode2Submit);
+        document.getElementById('answer-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleMode2Submit();
+            }
+        });
+
+        // Load SVG on page load
+        loadSVG();
+    </script>
+</body>
+</html>
